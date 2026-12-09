@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScholarSpace – Student Academic Dashboard</title>
+
+  <style>
+    /* =====================================================
+       1. THEME COLOURS
+       Colours are stored as CSS variables. Dark mode simply
+       replaces the values when <html data-theme="dark">.
+       ===================================================== */
+    :root {
+      --bg: #f5f3ff;
+      --card: #ffffff;
+      --text: #1f1b2e;
+      --muted: #6b6785;
+      --primary: #7c3aed;
+      --primary-dark: #6d28d9;
+      --soft: #ede9fe;
+      --border: #ddd6fe;
+      --good: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --warn-soft: #fef3c7;
+      --good-soft: #dcfce7;
+      --shadow: 0 4px 16px rgba(124, 58, 237, 0.1);
+    }
+    [data-theme="dark"] {
+      --bg: #150f24;
+      --card: #211a36;
+      --text: #f1edff;
+      --muted: #a79fc7;
+      --primary: #a78bfa;
+      --primary-dark: #8b5cf6;
+      --soft: #2d2450;
+      --border: #3b2f66;
+      --bad-soft: #4a1d27;
+      --warn-soft: #4a3512;
+      --good-soft: #14351f;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    /* =====================================================
+       2. BASE STYLES
+       ===================================================== */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+    h1, h2, h3 { margin: 0 0 0.5rem; }
+    h2 { font-size: 1.15rem; }
+    h3 { font-size: 1rem; }
+    p { margin: 0.25rem 0; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+
+    /* ---------- Header ---------- */
+    header {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+      padding: 1rem;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-inner h1 { font-size: 1.5rem; margin: 0; }
+    .header-inner p { margin: 0; opacity: 0.85; font-size: 0.9rem; }
+    .header-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+    /* ---------- Buttons & inputs ---------- */
+    button { font-family: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: transform 0.1s, background 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    [data-theme="dark"] .btn-primary { color: #1a1033; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-ghost { background: var(--soft); color: var(--primary); border: 1px solid var(--border); }
+    .btn-danger { background: var(--bad-soft); color: var(--bad); }
+    .btn-light { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+    .btn-small { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+    header select { width: auto; min-width: 150px; }
+    label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.2rem; }
+    .field { margin-bottom: 0.7rem; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+    @media (min-width: 500px) { .row { grid-template-columns: 1fr 1fr; } }
+    .error { color: var(--bad); font-size: 0.85rem; min-height: 1.1rem; margin: 0.2rem 0; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    /* ---------- Cards & layout ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+    .notice {
+      background: var(--soft);
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .columns { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    @media (min-width: 960px) { .columns { grid-template-columns: 1.3fr 1fr; } }
+
+    /* ---------- Stat cards ---------- */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; box-shadow: var(--shadow); }
+    .stat .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .value { font-size: 1.4rem; font-weight: 700; color: var(--primary); word-break: break-word; }
+    .stat .sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* ---------- Alerts ---------- */
+    .alert { border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 0.6rem; font-size: 0.92rem; }
+    .alert-bad { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); }
+    .alert-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+    .alert-good { background: var(--good-soft); color: var(--good); border: 1px solid var(--good); }
+
+    /* ---------- Progress bars ---------- */
+    .subject-item { padding: 0.6rem; border-radius: 10px; margin-bottom: 0.5rem; border: 1px solid transparent; }
+    .subject-item.needs-focus { background: var(--bad-soft); border-color: var(--bad); }
+    .subject-top { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 600; font-size: 0.95rem; }
+    .bar { background: var(--soft); border-radius: 999px; height: 12px; overflow: hidden; margin-top: 0.35rem; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--good); transition: width 0.4s; }
+    .bar-fill.mid { background: var(--warn); }
+    .bar-fill.low { background: var(--bad); }
+    .bar-fill.plan { background: var(--primary); }
+    .badge { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; margin-left: 0.3rem; }
+    .badge-bad { background: var(--bad); color: #fff; }
+    .badge-exam { background: var(--primary); color: #fff; }
+    [data-theme="dark"] .badge-exam { color: #1a1033; }
+
+    /* ---------- Lists (timeline, manage lists, plan) ---------- */
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.55rem 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item .grow { flex: 1; min-width: 0; word-break: break-word; }
+    .list-item .title { font-weight: 600; }
+    .list-item.done { opacity: 0.45; }
+    .list-item.done .title { text-decoration: line-through; }
+    .list-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #7c3aed; flex-shrink: 0; }
+    .tag { font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 6px; margin-right: 0.35rem; }
+    .tag-task { background: var(--soft); color: var(--primary); }
+    .tag-exam { background: var(--primary); color: #fff; }
+    [data-theme="dark"] .tag-exam { color: #1a1033; }
+    .tag-break { background: var(--good); color: #fff; }
+    .overdue { color: var(--bad); font-weight: 700; }
+    .why { font-size: 0.85rem; color: var(--muted); }
+    .empty { color: var(--muted); font-style: italic; padding: 0.5rem 0; }
+    .item-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
+
+    /* ---------- "What should I study next?" card ---------- */
+    .priority-box {
+      border: 2px solid var(--primary);
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 0.9rem;
+    }
+    .priority-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .priority-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .priority-name { font-size: 1.5rem; font-weight: 700; color: var(--primary); word-break: break-word; }
+    .priority-why { margin: 0.6rem 0; font-weight: 500; }
+    /* Urgency badges and bar colours: high = red, medium = amber, low = green */
+    .badge-high { background: var(--bad); color: #fff; margin-left: 0; }
+    .badge-medium { background: var(--warn); color: #fff; margin-left: 0; }
+    .badge-low { background: var(--good); color: #fff; margin-left: 0; }
+    .fill-high { background: var(--bad); }
+    .fill-medium { background: var(--warn); }
+    .fill-low { background: var(--good); }
+    .breakdown { margin-top: 0.6rem; }
+    .breakdown-row { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+    .breakdown-row:last-child { border-bottom: none; }
+    .mini-bar { background: var(--card); border-radius: 999px; height: 6px; overflow: hidden; margin: 0.25rem 0; }
+    .mini-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+    .next-in-line { margin-top: 0.6rem; font-size: 0.9rem; color: var(--muted); }
+
+    .inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .inline-form input[type="number"] { width: auto; flex: 1 1 140px; }
+    .presets { margin: 0.5rem 0; align-items: center; }
+
+    .session {
+      display: flex; gap: 0.7rem; align-items: flex-start;
+      padding: 0.6rem; border-radius: 10px; margin-bottom: 0.4rem;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .session.break { background: var(--good-soft); border-color: transparent; }
+    .session-time { min-width: 88px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .session .grow { flex: 1; min-width: 0; word-break: break-word; }
+    .session-summary { background: var(--soft); border-radius: 10px; padding: 0.5rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; }
+
+    /* ---------- Toast message ---------- */
+    #toast {
+      position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%) translateY(120px);
+      background: var(--primary); color: #fff; padding: 0.6rem 1.1rem; border-radius: 999px;
+      font-weight: 600; font-size: 0.9rem; transition: transform 0.3s; z-index: 10; max-width: 90vw; text-align: center;
+    }
+    [data-theme="dark"] #toast { color: #1a1033; }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 1rem; }
+  </style>
+</head>
+
+<body>
+  <!-- =====================================================
+       3. HTML STRUCTURE
+       ===================================================== -->
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>🎓 ScholarSpace</h1>
+        <p>Student academic dashboard</p>
+      </div>
+      <div class="header-controls">
+        <select id="studentSelect" aria-label="Choose student"></select>
+        <button class="btn btn-light" id="addStudentBtn">+ New student</button>
+        <button class="btn btn-light" id="deleteStudentBtn">Delete student</button>
+        <button class="btn btn-light" id="themeBtn">🌙 Dark mode</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="notice">
+      ℹ️ <strong>Demo data is saved only in this browser</strong> (using localStorage). It is not sent
+      to any database, and it will not appear on other devices or browsers.
+    </div>
+
+    <div class="columns">
+      <!-- ================= LEFT: DASHBOARD ================= -->
+      <main>
+        <!-- Summary numbers -->
+        <section class="stats" id="stats"></section>
+
+        <!-- Warnings -->
+        <section id="alerts"></section>
+
+        <!-- What should I study next? + daily study sessions -->
+        <section class="card" id="nextStudyCard">
+          <h2>🎯 What should I study next?</h2>
+          <p class="muted">
+            This picks the most urgent subject using the score, exam date, attendance and pending tasks.
+            It uses <strong>simple sample rules running in your browser, not real AI</strong>.
+            Gemini AI will be connected later.
+          </p>
+          <div id="priorityArea" style="margin-top:0.6rem;"></div>
+
+          <h3 style="margin-top:1.1rem;">⏱️ Daily study time</h3>
+          <form id="studyTimeForm" novalidate>
+            <label for="studyMinutes">How many minutes can you study each day? *</label>
+            <div class="inline-form">
+              <input type="number" id="studyMinutes" min="15" max="720" step="1" placeholder="e.g. 90" />
+              <button class="btn btn-primary" type="submit">Create study sessions</button>
+            </div>
+            <div class="button-row presets">
+              <span class="muted">Quick pick:</span>
+              <button class="btn btn-ghost btn-small" type="button" data-action="preset-minutes" data-minutes="30">30 min</button>
+              <button class="btn btn-ghost btn-small" type="button" data-action="preset-minutes" data-minutes="60">1 hour</button>
+              <button class="btn btn-ghost btn-small" type="button" data-action="preset-minutes" data-minutes="90">1.5 hours</button>
+              <button class="btn btn-ghost btn-small" type="button" data-action="preset-minutes" data-minutes="120">2 hours</button>
+            </div>
+            <p class="error" id="studyTimeError"></p>
+          </form>
+          <div id="sessionArea"></div>
+        </section>
+
+        <!-- Subject progress -->
+        <section class="card">
+          <h2>📚 Subject scores</h2>
+          <div id="subjectBars"></div>
+        </section>
+
+        <!-- Upcoming tasks and exams -->
+        <section class="card">
+          <h2>🗓️ Upcoming tasks &amp; exams</h2>
+          <p class="muted">Sorted by date. Tick a task to mark it complete.</p>
+          <ul class="list" id="timeline"></ul>
+        </section>
+
+        <!-- Study plan (now filled by the Node.js server) -->
+        <section class="card">
+          <h2>🧠 Study plan</h2>
+          <p class="muted">
+                        This plan is made by <strong>Gemini AI</strong> through your Node.js server.
+            If Gemini is unavailable, a simple rule-based plan is shown instead.
+          </p>
+          <div class="button-row" style="margin:0.6rem 0;">
+            <button class="btn btn-primary" id="generatePlanBtn">✨ Generate study plan</button>
+          </div>
+          <p class="error" id="planError"></p>
+          <div id="planArea"></div>
+        </section>
+      </main>
+
+      <!-- ================= RIGHT: DATA ENTRY ================= -->
+      <aside>
+        <!-- Student details -->
+        <section class="card">
+          <h2>👤 Student details</h2>
+          <form id="studentForm" novalidate>
+            <div class="field">
+              <label for="studentName">Student name *</label>
+              <input type="text" id="studentName" maxlength="60" />
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="attendance">Attendance % *</label>
+                <input type="number" id="attendance" min="0" max="100" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="minAttendance">Minimum required % *</label>
+                <input type="number" id="minAttendance" min="0" max="100" step="0.1" />
+              </div>
+            </div>
+            <p class="error" id="studentError"></p>
+            <button class="btn btn-primary" type="submit">Update student details</button>
+          </form>
+        </section>
+
+        <!-- Subjects -->
+        <section class="card">
+          <h2>📖 Subjects</h2>
+          <form id="subjectForm" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="subjectName">Subject *</label>
+                <input type="text" id="subjectName" maxlength="40" placeholder="e.g. Maths" />
+              </div>
+              <div class="field">
+                <label for="subjectScore">Score (0–100) *</label>
+                <input type="number" id="subjectScore" min="0" max="100" step="0.1" />
+              </div>
+            </div>
+            <p class="error" id="subjectError"></p>
+            <div class="button-row">
+              <button class="btn btn-primary" type="submit" id="subjectSubmit">Add subject</button>
+              <button class="btn btn-ghost" type="button" data-action="cancel-subject" id="subjectCancel" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <ul class="list" id="subjectList" style="margin-top:0.6rem;"></ul>
+        </section>
+
+        <!-- Tasks -->
+        <section class="card">
+          <h2>✅ Assignments &amp; tasks</h2>
+          <form id="taskForm" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="taskTitle">Task *</label>
+                <input type="text" id="taskTitle" maxlength="80" placeholder="e.g. Physics lab report" />
+              </div>
+              <div class="field">
+                <label for="taskDue">Due date *</label>
+                <input type="date" id="taskDue" />
+              </div>
+            </div>
+            <p class="muted" style="margin-bottom:0.4rem;">
+              Tip: include the subject name in the task name (e.g. “Physics lab report”) so
+              “What should I study next?” can link the task to that subject.
+            </p>
+            <p class="error" id="taskError"></p>
+            <div class="button-row">
+              <button class="btn btn-primary" type="submit" id="taskSubmit">Add task</button>
+              <button class="btn btn-ghost" type="button" data-action="cancel-task" id="taskCancel" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <ul class="list" id="taskList" style="margin-top:0.6rem;"></ul>
+        </section>
+
+        <!-- Exams -->
+        <section class="card">
+          <h2>📝 Upcoming exams</h2>
+          <form id="examForm" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="examSubject">Subject *</label>
+                <input type="text" id="examSubject" list="subjectOptions" maxlength="40" placeholder="e.g. Maths" />
+                <datalist id="subjectOptions"></datalist>
+              </div>
+              <div class="field">
+                <label for="examDate">Exam date *</label>
+                <input type="date" id="examDate" />
+              </div>
+            </div>
+            <p class="error" id="examError"></p>
+            <div class="button-row">
+              <button class="btn btn-primary" type="submit" id="examSubmit">Add exam</button>
+              <button class="btn btn-ghost" type="button" data-action="cancel-exam" id="examCancel" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <ul class="list" id="examList" style="margin-top:0.6rem;"></ul>
+        </section>
+
+        <!-- Save / reset -->
+        <section class="card">
+          <h2>💾 Save &amp; reset</h2>
+          <p class="muted">Changes are also saved automatically. Data stays in this browser only.</p>
+          <div class="button-row" style="margin-top:0.6rem;">
+            <button class="btn btn-primary" id="saveBtn">Save data</button>
+            <button class="btn btn-danger" id="resetBtn">Reset to sample data</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <footer>ScholarSpace – hackathon demo • Data lives only in your browser</footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================
+       4. SETTINGS AND STATE
+       ===================================================== */
+    const STORAGE_KEY = "scholarspace-data-v1"; // where student data is saved
+    const THEME_KEY = "scholarspace-theme";     // where the theme is saved
+    const LOW_SCORE = 60;   // a score below this counts as "low"
+    const NEAR_DAYS = 14;   // an exam within this many days counts as "near"
+
+    // --- Settings for "What should I study next?" ---
+    // The urgency score is out of 100, made of four parts:
+    const MAX_SCORE_PTS = 40;       // lower score  -> more points
+    const MAX_EXAM_PTS = 35;        // closer exam  -> more points
+    const MAX_ATTENDANCE_PTS = 15;  // attendance below the minimum -> extra points for weaker subjects
+    const MAX_TASK_PTS = 10;        // pending tasks linked to the subject -> more points
+    const EXAM_WINDOW = 30;         // exams further away than this many days add 0 points
+
+    // --- Settings for study sessions ---
+    const MIN_STUDY_MINUTES = 15;   // smallest daily study time we accept
+    const MAX_STUDY_MINUTES = 720;  // largest daily study time we accept (12 hours)
+    const SESSION_LENGTH = 25;      // one study session (a "Pomodoro")
+    const SHORT_BREAK = 5;          // break after a session
+    const LONG_BREAK = 15;          // longer break after every 4th session
+    const MIN_BLOCK = 10;           // we never create a study session shorter than this
+
+    // "state" holds ALL our data:
+    //   state.students = list of students
+    //   state.currentId = which student is being shown
+    let state;
+
+    // Remembers which item (if any) is being edited in each form
+    const editing = { subject: null, task: null, exam: null };
+
+    // Shortcut for document.getElementById
+    const $ = (id) => document.getElementById(id);
+
+    /* =====================================================
+       5. SMALL HELPER FUNCTIONS
+       ===================================================== */
+
+    // Makes a unique id for every subject / task / exam / step
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Makes text safe to place inside HTML (stops broken layout / script injection)
+    function esc(text) {
+      return String(text)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // Turns a Date object into "YYYY-MM-DD" (the format date inputs use)
+    function toDateString(d) {
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + day;
+    }
+
+    // Today's date as "YYYY-MM-DD"
+    function todayString() { return toDateString(new Date()); }
+
+    // Returns a date string that is "n" days from today (used for sample data)
+    function daysFromToday(n) {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return toDateString(d);
+    }
+
+    // Checks that a string is a REAL date like "2026-12-09". Returns a Date or null.
+    function parseDate(str) {
+      if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+      const [y, m, d] = str.split("-").map(Number);
+      const date = new Date(y, m - 1, d);
+      // If the date "rolled over" (e.g. 31 Feb), it was not valid
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+      return date;
+    }
+
+    // How many days from today until the given date (negative = in the past)
+    function daysUntil(str) {
+      const target = parseDate(str);
+      if (!target) return 0;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((target - today) / 86400000);
+    }
+
+    // Friendly date like "12 Dec 2026"
+    function formatDate(str) {
+      const d = parseDate(str);
+      return d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : str;
+    }
+
+    // Friendly wording for how far away a date is
+    function daysLabel(n) {
+      if (n === 0) return "today";
+      if (n === 1) return "tomorrow";
+      if (n > 1) return "in " + n + " days";
+      if (n === -1) return "1 day overdue";
+      return Math.abs(n) + " days overdue";
+    }
+
+    // Reads a number from an input. Returns null if empty, not a number, or outside 0–100.
+    function readPercent(value) {
+      if (String(value).trim() === "") return null;
+      const n = Number(value);
+      if (Number.isNaN(n) || n < 0 || n > 100) return null;
+      return n;
+    }
+
+    // Shows a small pop-up message at the bottom of the screen
+    let toastTimer;
+    function showMessage(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    // Puts an error message under a form (empty text clears it)
+    function setError(id, text) { $(id).textContent = text || ""; }
+
+    /* =====================================================
+       6. SAMPLE DATA, SAVING AND LOADING
+       ===================================================== */
+
+    // Demo data. Dates are based on today so the demo always looks fresh.
+    // studyMinutes = how many minutes the student can study per day (null = not entered yet)
+    function sampleData() {
+      const aanya = {
+        id: uid(),
+        name: "Aanya Sharma",
+        attendance: 68,           // below 75 → shows a warning
+        minAttendance: 75,
+        studyMinutes: 90,
+        subjects: [
+          { id: uid(), name: "Mathematics", score: 52 }, // low + exam soon
+          { id: uid(), name: "Physics", score: 78 },
+          { id: uid(), name: "Chemistry", score: 85 },
+          { id: uid(), name: "English", score: 91 }
+        ],
+        tasks: [
+          { id: uid(), title: "Maths problem set 5", due: daysFromToday(2), done: false },
+          { id: uid(), title: "Physics lab report", due: daysFromToday(5), done: false },
+          { id: uid(), title: "English essay draft", due: daysFromToday(9), done: true },
+          { id: uid(), title: "Chemistry worksheet", due: daysFromToday(-1), done: false }
+        ],
+        exams: [
+          { id: uid(), subject: "Mathematics", date: daysFromToday(6) },
+          { id: uid(), subject: "Physics", date: daysFromToday(18) }
+        ],
+        plan: null
+      };
+      const rohan = {
+        id: uid(),
+        name: "Rohan Verma",
+        attendance: 88,
+        minAttendance: 75,
+        studyMinutes: 60,
+        subjects: [
+          { id: uid(), name: "Biology", score: 72 },
+          { id: uid(), name: "History", score: 64 },
+          { id: uid(), name: "Computer Science", score: 95 }
+        ],
+        tasks: [
+          { id: uid(), title: "History timeline project", due: daysFromToday(7), done: false },
+          { id: uid(), title: "Biology diagram", due: daysFromToday(3), done: true }
+        ],
+        exams: [{ id: uid(), subject: "History", date: daysFromToday(25) }],
+        plan: null
+      };
+      return { students: [aanya, rohan], currentId: aanya.id };
+    }
+
+    // Saves everything in the browser. Returns true if it worked.
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        showMessage("Could not save – browser storage may be blocked.");
+        return false;
+      }
+    }
+
+    // Loads saved data, or falls back to sample data if nothing valid is saved
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.students) && saved.students.length > 0) {
+          return saved;
+        }
+      } catch (err) {
+        // Ignore – we'll use sample data below
+      }
+      return sampleData();
+    }
+
+    // Returns the student currently being shown
+    function currentStudent() {
+      let s = state.students.find((x) => x.id === state.currentId);
+      if (!s) { s = state.students[0]; state.currentId = s.id; }
+      return s;
+    }
+
+    /* =====================================================
+       7. THEME (LIGHT / DARK)
+       ===================================================== */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      $("themeBtn").textContent = theme === "dark" ? "☀️ Light mode" : "🌙 Dark mode";
+    }
+
+    function loadTheme() {
+      let theme = "light";
+      try { theme = localStorage.getItem(THEME_KEY) || "light"; } catch (err) {}
+      applyTheme(theme);
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+    }
+
+    /* =====================================================
+       8. CALCULATIONS FOR THE DASHBOARD
+       ===================================================== */
+
+    // Average of all subject scores (null if there are no subjects)
+    function averageScore(s) {
+      if (s.subjects.length === 0) return null;
+      const total = s.subjects.reduce((sum, sub) => sum + sub.score, 0);
+      return total / s.subjects.length;
+    }
+
+    // Exams that have not happened yet, earliest first
+    function upcomingExams(s) {
+      return s.exams
+        .filter((e) => daysUntil(e.date) >= 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    // Tasks that are not completed, earliest due first
+    function pendingTasks(s) {
+      return s.tasks.filter((t) => !t.done).sort((a, b) => a.due.localeCompare(b.due));
+    }
+
+    // Finds the nearest upcoming exam for a subject (or undefined)
+    function nextExamForSubject(s, subjectName) {
+      return upcomingExams(s).find(
+        (e) => e.subject.trim().toLowerCase() === subjectName.trim().toLowerCase()
+      );
+    }
+
+    // A subject "needs focus" if its score is low AND its exam is near
+    function subjectNeedsFocus(s, subject) {
+      const exam = nextExamForSubject(s, subject.name);
+      return !!exam && subject.score < LOW_SCORE && daysUntil(exam.date) <= NEAR_DAYS;
+    }
+
+    /* =====================================================
+       8B. "WHAT SHOULD I STUDY NEXT?" – URGENCY LOGIC
+       -----------------------------------------------------
+       TODO (later): to use Gemini, send the student's subjects,
+       scores, exams, attendance and tasks to the Gemini API and
+       ask it which subject is most urgent and why. For now we use
+       the simple, readable point system below.
+
+       Every subject gets up to 100 urgency points:
+         • Score       – up to 40 pts (lower score = more points)
+         • Exam date   – up to 35 pts (closer exam = more points)
+         • Attendance  – up to 15 pts (only when attendance is below
+                         the minimum; weaker subjects get more)
+         • Tasks       – up to 10 pts (pending tasks linked to the
+                         subject; overdue / very soon = more points)
+       The subject with the most points is the priority.
+       ===================================================== */
+
+    // A task is "linked" to a subject if the task name contains the subject
+    // name, or the first 4 letters of it (so "Maths homework" links to "Mathematics").
+    function taskBelongsToSubject(task, subject) {
+      const title = task.title.toLowerCase();
+      const name = subject.name.trim().toLowerCase();
+      if (!name) return false;
+      if (title.includes(name)) return true;
+      return name.length >= 4 && title.includes(name.slice(0, 4));
+    }
+
+    // Works out the urgency points for ONE subject and explains each part
+    function scoreSubjectUrgency(s, subject) {
+      // ---- Part 1: score (lower score = more urgent) ----
+      const scorePts = Math.round((100 - subject.score) * (MAX_SCORE_PTS / 100));
+      const scoreRow = {
+        label: "Score",
+        points: scorePts,
+        max: MAX_SCORE_PTS,
+        text: `Score is ${subject.score}%. The lower the score, the more points.`,
+        short: subject.score < LOW_SCORE
+          ? `its score is low (${subject.score}%)`
+          : subject.score < 85
+            ? `its score (${subject.score}%) still has room to improve`
+            : `its score (${subject.score}%) is already strong`
+      };
+
+      // ---- Part 2: exam date (closer exam = more urgent) ----
+      const exam = nextExamForSubject(s, subject.name);
+      let examPts = 0;
+      let examText = "No upcoming exam is listed for this subject.";
+      let examShort = "";
+      if (exam) {
+        const days = daysUntil(exam.date);
+        examPts = Math.round(MAX_EXAM_PTS * Math.max(0, 1 - days / EXAM_WINDOW));
+        examShort = `its exam is ${daysLabel(days)}`;
+        examText = days > EXAM_WINDOW
+          ? `Exam is ${daysLabel(days)} (${formatDate(exam.date)}). Exams more than ${EXAM_WINDOW} days away add no points yet.`
+          : `Exam is ${daysLabel(days)} (${formatDate(exam.date)}). The closer the exam, the more points.`;
+      }
+      const examRow = { label: "Exam date", points: examPts, max: MAX_EXAM_PTS, text: examText, short: examShort };
+
+      // ---- Part 3: attendance (below the minimum = extra weight on weaker subjects) ----
+      const gap = s.attendance < s.minAttendance ? s.minAttendance - s.attendance : 0;
+      const weakness = Math.min(1, (100 - subject.score) / 50); // 1 when score is 50 or less
+      const attendancePts = Math.round(Math.min(MAX_ATTENDANCE_PTS, gap * 1.5) * weakness);
+      const attendanceRow = {
+        label: "Attendance",
+        points: attendancePts,
+        max: MAX_ATTENDANCE_PTS,
+        text: gap > 0
+          ? `Attendance is ${s.attendance}% (required ${s.minAttendance}%). Missed classes can leave gaps, so weaker subjects get extra points.`
+          : `Attendance (${s.attendance}%) meets the ${s.minAttendance}% requirement, so no extra points.`,
+        short: "attendance is below the requirement, so missed lessons may have left gaps"
+      };
+
+      // ---- Part 4: pending tasks linked to this subject ----
+      const linkedTasks = s.tasks
+        .filter((t) => !t.done && taskBelongsToSubject(t, subject))
+        .sort((a, b) => a.due.localeCompare(b.due));
+      let taskPts = 0;
+      let overdueCount = 0;
+      linkedTasks.forEach((t) => {
+        const n = daysUntil(t.due);
+        if (n < 0) { taskPts += 5; overdueCount++; }
+        else if (n <= 3) taskPts += 4;
+        else if (n <= 7) taskPts += 3;
+        else taskPts += 1;
+      });
+      taskPts = Math.min(MAX_TASK_PTS, taskPts);
+      const count = linkedTasks.length;
+      const taskRow = {
+        label: "Pending tasks",
+        points: taskPts,
+        max: MAX_TASK_PTS,
+        text: count === 0
+          ? "No pending tasks seem to be linked to this subject."
+          : `${count} pending task${count > 1 ? "s" : ""} linked${overdueCount ? ` (${overdueCount} overdue)` : ""}. ` +
+            `Earliest: “${linkedTasks[0].title}” (${daysLabel(daysUntil(linkedTasks[0].due))}).`,
+        short: `it has ${count} pending task${count > 1 ? "s" : ""}${overdueCount ? " (some overdue)" : ""}`
+      };
+
+      const rows = [scoreRow, examRow, attendanceRow, taskRow];
+      const total = Math.min(100, rows.reduce((sum, r) => sum + r.points, 0));
+      return { subject, total, rows, exam, linkedTasks };
+    }
+
+    // Scores every subject and sorts them: most urgent first
+    function rankSubjects(s) {
+      return s.subjects
+        .map((sub) => scoreSubjectUrgency(s, sub))
+        .sort((a, b) => b.total - a.total || a.subject.score - b.subject.score);
+    }
+
+    // Turns a total into a level name and CSS class
+    function urgencyLevel(total) {
+      if (total >= 60) return { name: "High urgency", cls: "high" };
+      if (total >= 35) return { name: "Medium urgency", cls: "medium" };
+      return { name: "Low urgency", cls: "low" };
+    }
+
+    // Writes a one-sentence explanation using the two biggest point sources
+    function explainPriority(item) {
+      const top = item.rows
+        .filter((r) => r.points > 0)
+        .sort((a, b) => b.points - a.points)
+        .slice(0, 2);
+      if (top.length === 0) {
+        return `${item.subject.name} comes first, but nothing looks urgent right now. Keep revising steadily.`;
+      }
+      return `${item.subject.name} is your top priority mainly because ${top.map((r) => r.short).join(" and ")}.`;
+    }
+
+    /* =====================================================
+       8C. STUDY SESSIONS WITH BREAKS (SAMPLE LOGIC)
+       -----------------------------------------------------
+       We split the daily study time into 25-minute study sessions
+       with a 5-minute break after each one, and a 15-minute break
+       after every 4th session. The blocks add up to exactly the
+       time the student entered.
+       ===================================================== */
+
+    // Builds the list of blocks, e.g. [study 25, break 5, study 25, ...]
+    function buildStudyBlocks(totalMinutes) {
+      const blocks = [];
+      let remaining = totalMinutes;
+      let studyCount = 0;
+
+      while (true) {
+        // Add one study session (or whatever time is left, if shorter)
+        const length = Math.min(SESSION_LENGTH, remaining);
+        blocks.push({ type: "study", minutes: length });
+        remaining -= length;
+        studyCount++;
+
+        // Add a break only if there is enough time left for another useful session
+        const breakLength = studyCount % 4 === 0 ? LONG_BREAK : SHORT_BREAK;
+        if (remaining - breakLength >= MIN_BLOCK) {
+          blocks.push({ type: "break", minutes: breakLength, long: breakLength === LONG_BREAK });
+          remaining -= breakLength;
+        } else {
+          break; // not enough time for another break + session, so we stop
+        }
+      }
+
+      // Any small leftover time is added to the last study session
+      if (remaining > 0) blocks[blocks.length - 1].minutes += remaining;
+      return blocks;
+    }
+
+    // Makes a list of things to study, most important first
+    function buildActivities(s, ranked) {
+      const top = ranked[0];
+      const name = top.subject.name;
+      const activities = [];
+
+      // 1) Always start with the weakest topics of the priority subject
+      activities.push({
+        text: `Review the weakest topics in ${name}`,
+        why: `${name} has the highest urgency (${top.total}/100), so it gets the first and best-focused session.`
+      });
+
+      // 2) If the exam is near, practise for it early
+      let examAdded = false;
+      const examPractice = () => ({
+        text: `Practise exam-style questions for ${name}`,
+        why: `The ${name} exam is ${daysLabel(daysUntil(top.exam.date))}, so practice questions help most.`
+      });
+      if (top.exam && daysUntil(top.exam.date) <= NEAR_DAYS) {
+        activities.push(examPractice());
+        examAdded = true;
+      }
+
+      // 3) Pending tasks linked to the priority subject (up to 2)
+      top.linkedTasks.slice(0, 2).forEach((t) => {
+        activities.push({
+          text: `Work on task: ${t.title}`,
+          why: `It is linked to ${name} and due ${daysLabel(daysUntil(t.due))} (${formatDate(t.due)}).`
+        });
+      });
+
+      // 4) Exam practice if the exam exists but is not very near
+      if (top.exam && !examAdded) activities.push(examPractice());
+
+      // 5) Quick reviews of the next two subjects
+      ranked.slice(1, 3).forEach((r) => {
+        activities.push({
+          text: `Quick review of ${r.subject.name}`,
+          why: `${r.subject.name} is next in line (${r.total}/100), so it gets a shorter slot.`
+        });
+      });
+      return activities;
+    }
+
+    // Chooses what to study in the Nth study session
+    function pickActivity(activities, ranked, index) {
+      if (index < activities.length) return activities[index];
+      // Extra time: alternate between the top two subjects
+      const pool = ranked.slice(0, Math.min(2, ranked.length));
+      const item = pool[(index - activities.length) % pool.length];
+      return {
+        text: `Revise and self-quiz: ${item.subject.name}`,
+        why: "Extra time goes to your highest-priority subjects."
+      };
+    }
+
+    /* =====================================================
+       9. DRAWING THE DASHBOARD
+       Each render function rebuilds one part of the page.
+       ===================================================== */
+
+    // Dropdown to choose a student
+    function renderStudentSelect() {
+      $("studentSelect").innerHTML = state.students
+        .map((s) => `<option value="${esc(s.id)}" ${s.id === state.currentId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+    }
+
+    // The summary cards at the top
+    function renderStats() {
+      const s = currentStudent();
+      const avg = averageScore(s);
+      const pending = pendingTasks(s).length;
+      const next = upcomingExams(s)[0];
+      const low = s.attendance < s.minAttendance;
+
+      $("stats").innerHTML = `
+        <div class="stat">
+          <div class="label">Student</div>
+          <div class="value">${esc(s.name)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Attendance</div>
+          <div class="value" style="color:${low ? "var(--bad)" : "var(--good)"}">${s.attendance}%</div>
+          <div class="sub">Minimum: ${s.minAttendance}%</div>
+        </div>
+        <div class="stat">
+          <div class="label">Average score</div>
+          <div class="value">${avg === null ? "—" : avg.toFixed(1) + "%"}</div>
+          <div class="sub">${s.subjects.length} subject(s)</div>
+        </div>
+        <div class="stat">
+          <div class="label">Pending tasks</div>
+          <div class="value">${pending}</div>
+          <div class="sub">of ${s.tasks.length} total</div>
+        </div>
+        <div class="stat">
+          <div class="label">Next exam</div>
+          <div class="value">${next ? esc(next.subject) : "None"}</div>
+          <div class="sub">${next ? formatDate(next.date) + " (" + daysLabel(daysUntil(next.date)) + ")" : "No upcoming exams"}</div>
+        </div>`;
+    }
+
+    // Warning messages
+    function renderAlerts() {
+      const s = currentStudent();
+      let html = "";
+
+      if (s.attendance < s.minAttendance) {
+        const gap = (s.minAttendance - s.attendance).toFixed(1);
+        html += `<div class="alert alert-bad">⚠️ <strong>Attendance warning:</strong> ${esc(s.name)}'s attendance
+                 (${s.attendance}%) is ${gap} points below the required ${s.minAttendance}%.</div>`;
+      } else {
+        html += `<div class="alert alert-good">✅ Attendance (${s.attendance}%) meets the ${s.minAttendance}% requirement.</div>`;
+      }
+
+      s.subjects.filter((sub) => subjectNeedsFocus(s, sub)).forEach((sub) => {
+        const exam = nextExamForSubject(s, sub.name);
+        html += `<div class="alert alert-warn">📌 <strong>${esc(sub.name)}</strong> has a low score (${sub.score}%)
+                 and its exam is ${daysLabel(daysUntil(exam.date))}. Give it extra attention!</div>`;
+      });
+
+      $("alerts").innerHTML = html;
+    }
+
+    // The highlighted "study this next" subject, with the reasons
+    function renderPriority() {
+      const s = currentStudent();
+      const area = $("priorityArea");
+
+      if (s.subjects.length === 0) {
+        area.innerHTML = `<p class="empty">Add at least one subject (with a score) to see what to study next.</p>`;
+        return;
+      }
+
+      const ranked = rankSubjects(s);
+      const top = ranked[0];
+      const level = urgencyLevel(top.total);
+
+      // One row per urgency part, showing its points and a short reason
+      const rowsHtml = top.rows.map((r) => {
+        const pct = Math.round((r.points / r.max) * 100);
+        return `
+          <li class="breakdown-row">
+            <div class="subject-top"><span>${esc(r.label)}</span><span>${r.points} / ${r.max} pts</span></div>
+            <div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div>
+            <div class="why">${esc(r.text)}</div>
+          </li>`;
+      }).join("");
+
+      // Show the other subjects in order, so the ranking is transparent
+      const others = ranked.slice(1);
+      const othersHtml = others.length === 0 ? "" : `
+        <p class="next-in-line"><strong>Next in line:</strong>
+          ${others.map((r) => `${esc(r.subject.name)} (${r.total}/100)`).join(", ")}</p>`;
+
+      area.innerHTML = `
+        <div class="priority-box">
+          <div class="priority-head">
+            <div>
+              <div class="priority-label">Study this next</div>
+              <div class="priority-name">${esc(top.subject.name)}</div>
+            </div>
+            <span class="badge badge-${level.cls}">${level.name} • ${top.total}/100</span>
+          </div>
+          <div class="bar" role="progressbar" aria-valuenow="${top.total}" aria-valuemin="0" aria-valuemax="100">
+            <div class="bar-fill fill-${level.cls}" style="width:${top.total}%"></div>
+          </div>
+          <p class="priority-why">💡 ${esc(explainPriority(top))}</p>
+          <ul class="list breakdown">${rowsHtml}</ul>
+          ${othersHtml}
+        </div>
+        <p class="muted" style="margin-top:0.5rem;">
+          Points: score up to ${MAX_SCORE_PTS}, exam date up to ${MAX_EXAM_PTS},
+          attendance up to ${MAX_ATTENDANCE_PTS}, pending tasks up to ${MAX_TASK_PTS}.
+          A task is linked to a subject when its name contains the subject’s name (or first 4 letters).
+        </p>`;
+    }
+
+    // The study sessions and breaks for the daily study time
+    function renderSessions() {
+      const s = currentStudent();
+      const area = $("sessionArea");
+      const total = Number(s.studyMinutes);
+
+      if (!total || total < 1) {
+        area.innerHTML = `<p class="empty">Enter your daily study time above and press “Create study sessions”.</p>`;
+        return;
+      }
+      if (s.subjects.length === 0) {
+        area.innerHTML = `<p class="empty">Add at least one subject so we know what to study.</p>`;
+        return;
+      }
+
+      const ranked = rankSubjects(s);
+      const blocks = buildStudyBlocks(total);
+      const activities = buildActivities(s, ranked);
+
+      // Totals for the summary line
+      const studyBlocks = blocks.filter((b) => b.type === "study");
+      const breakBlocks = blocks.filter((b) => b.type === "break");
+      const studyTotal = studyBlocks.reduce((sum, b) => sum + b.minutes, 0);
+      const breakTotal = breakBlocks.reduce((sum, b) => sum + b.minutes, 0);
+      const stretched = studyBlocks.some((b) => b.minutes > SESSION_LENGTH);
+
+      let clock = 0;      // minutes since the start
+      let studyIndex = 0; // which study session we are on
+      const blocksHtml = blocks.map((b) => {
+        const start = clock;
+        const end = clock + b.minutes;
+        clock = end;
+        const time = `${start}–${end} min`;
+
+        if (b.type === "break") {
+          return `
+            <div class="session break">
+              <div class="session-time">${time}</div>
+              <div class="grow">
+                <span class="tag tag-break">BREAK</span>
+                <span class="title">${b.long ? "Long break" : "Short break"} (${b.minutes} min)</span>
+                <div class="why">${b.long
+                  ? "Walk around, have a snack and rest your eyes. Four sessions in a row need a longer rest."
+                  : "Stand up, stretch and drink some water. Short breaks help you stay focused."}</div>
+              </div>
+            </div>`;
+        }
+
+        const act = pickActivity(activities, ranked, studyIndex);
+        studyIndex++;
+        return `
+          <div class="session">
+            <div class="session-time">${time}</div>
+            <div class="grow">
+              <span class="tag tag-task">STUDY ${studyIndex}</span>
+              <span class="title">${esc(act.text)} (${b.minutes} min)</span>
+              <div class="why">💡 Why: ${esc(act.why)}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      const attendanceTip = s.attendance < s.minAttendance
+        ? `<p class="muted">📌 Tip: attendance is below ${s.minAttendance}%, so ask a teacher or classmate for notes from the classes you missed.</p>`
+        : "";
+
+      area.innerHTML = `
+        <div class="session-summary">
+          <strong>${total} minutes a day:</strong>
+          ${studyBlocks.length} study session${studyBlocks.length > 1 ? "s" : ""} (${studyTotal} min)
+          and ${breakBlocks.length} break${breakBlocks.length === 1 ? "" : "s"} (${breakTotal} min).
+          ${stretched ? "The last session is a little longer so all of your time is used." : ""}
+        </div>
+        ${blocksHtml}
+        ${attendanceTip}
+        <p class="muted">Sample schedule from simple rules in your browser. Gemini AI will be connected later.</p>`;
+    }
+
+    // Progress bar for every subject
+    function renderSubjectBars() {
+      const s = currentStudent();
+      if (s.subjects.length === 0) {
+        $("subjectBars").innerHTML = `<p class="empty">No subjects yet. Add one using the form.</p>`;
+        return;
+      }
+      $("subjectBars").innerHTML = s.subjects.map((sub) => {
+        const level = sub.score < LOW_SCORE ? "low" : sub.score < 75 ? "mid" : "";
+        const focus = subjectNeedsFocus(s, sub);
+        const exam = nextExamForSubject(s, sub.name);
+        return `
+          <div class="subject-item ${focus ? "needs-focus" : ""}">
+            <div class="subject-top">
+              <span>${esc(sub.name)}
+                ${focus ? `<span class="badge badge-bad">Low score + exam ${daysLabel(daysUntil(exam.date))}</span>` : ""}
+              </span>
+              <span>${sub.score}%</span>
+            </div>
+            <div class="bar" role="progressbar" aria-valuenow="${sub.score}" aria-valuemin="0" aria-valuemax="100">
+              <div class="bar-fill ${level}" style="width:${sub.score}%"></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Tasks + upcoming exams mixed together in date order
+    function renderTimeline() {
+      const s = currentStudent();
+      const items = [];
+      s.tasks.forEach((t) => items.push({ type: "task", id: t.id, title: t.title, date: t.due, done: t.done }));
+      s.exams.forEach((e) => {
+        if (daysUntil(e.date) >= 0) items.push({ type: "exam", id: e.id, title: e.subject + " exam", date: e.date, done: false });
+      });
+      items.sort((a, b) => a.date.localeCompare(b.date));
+
+      if (items.length === 0) {
+        $("timeline").innerHTML = `<li class="empty">Nothing coming up. Add tasks or exams using the forms.</li>`;
+        return;
+      }
+
+      $("timeline").innerHTML = items.map((item) => {
+        const n = daysUntil(item.date);
+        const overdue = item.type === "task" && !item.done && n < 0;
+        const checkbox = item.type === "task"
+          ? `<input type="checkbox" data-action="toggle-task" data-id="${item.id}" ${item.done ? "checked" : ""} aria-label="Mark task complete" />`
+          : `<span aria-hidden="true">📝</span>`;
+        return `
+          <li class="list-item ${item.done ? "done" : ""}">
+            ${checkbox}
+            <div class="grow">
+              <span class="tag ${item.type === "task" ? "tag-task" : "tag-exam"}">${item.type === "task" ? "TASK" : "EXAM"}</span>
+              <span class="title">${esc(item.title)}</span>
+              <div class="muted ${overdue ? "overdue" : ""}">${formatDate(item.date)} • ${daysLabel(n)}</div>
+            </div>
+          </li>`;
+      }).join("");
+    }
+
+    // The three edit/delete lists in the right-hand column
+    function renderManageLists() {
+      const s = currentStudent();
+
+      // Buttons used in every row
+      const actions = (kind, id) => `
+        <div class="item-actions">
+          <button class="btn btn-ghost btn-small" data-action="edit-${kind}" data-id="${id}">Edit</button>
+          <button class="btn btn-danger btn-small" data-action="delete-${kind}" data-id="${id}">Delete</button>
+        </div>`;
+
+      // Subjects
+      $("subjectList").innerHTML = s.subjects.length === 0
+        ? `<li class="empty">No subjects added.</li>`
+        : s.subjects.map((sub) => `
+            <li class="list-item">
+              <div class="grow"><span class="title">${esc(sub.name)}</span> — ${sub.score}%</div>
+              ${actions("subject", sub.id)}
+            </li>`).join("");
+
+      // Tasks (sorted by due date)
+      const tasks = s.tasks.slice().sort((a, b) => a.due.localeCompare(b.due));
+      $("taskList").innerHTML = tasks.length === 0
+        ? `<li class="empty">No tasks added.</li>`
+        : tasks.map((t) => `
+            <li class="list-item ${t.done ? "done" : ""}">
+              <input type="checkbox" data-action="toggle-task" data-id="${t.id}" ${t.done ? "checked" : ""} aria-label="Mark task complete" />
+              <div class="grow"><span class="title">${esc(t.title)}</span><div class="muted">Due ${formatDate(t.due)}</div></div>
+              ${actions("task", t.id)}
+            </li>`).join("");
+
+      // Exams (sorted by date)
+      const exams = s.exams.slice().sort((a, b) => a.date.localeCompare(b.date));
+      $("examList").innerHTML = exams.length === 0
+        ? `<li class="empty">No exams added.</li>`
+        : exams.map((e) => `
+            <li class="list-item">
+              <div class="grow"><span class="title">${esc(e.subject)}</span><div class="muted">${formatDate(e.date)} (${daysLabel(daysUntil(e.date))})</div></div>
+              ${actions("exam", e.id)}
+            </li>`).join("");
+
+      // Suggestions for the exam subject box
+      $("subjectOptions").innerHTML = s.subjects.map((sub) => `<option value="${esc(sub.name)}"></option>`).join("");
+    }
+
+    // Fills the "Student details" form (and the study-time box) with the current student's data
+    function renderStudentForm() {
+      const s = currentStudent();
+      $("studentName").value = s.name;
+      $("attendance").value = s.attendance;
+      $("minAttendance").value = s.minAttendance;
+      $("studyMinutes").value = s.studyMinutes || "";
+      setError("studyTimeError", "");
+      setError("planError", "");
+    }
+
+    // The study plan (steps, progress bar and explanations)
+    function renderPlan() {
+      const s = currentStudent();
+      const plan = s.plan;
+
+      if (!plan || plan.steps.length === 0) {
+        $("planArea").innerHTML = `<p class="empty">No plan yet. Click “Generate study plan”.</p>`;
+        return;
+      }
+
+      const done = plan.steps.filter((st) => st.done).length;
+      const percent = Math.round((done / plan.steps.length) * 100);
+
+      $("planArea").innerHTML = `
+        <div class="subject-top"><span>Plan progress</span><span>${done} of ${plan.steps.length} steps (${percent}%)</span></div>
+        <div class="bar"><div class="bar-fill plan" style="width:${percent}%"></div></div>
+        ${percent === 100 ? `<div class="alert alert-good" style="margin-top:0.6rem;">🎉 Plan complete! Great work.</div>` : ""}
+        <ul class="list" style="margin-top:0.6rem;">
+          ${plan.steps.map((st) => `
+            <li class="list-item ${st.done ? "done" : ""}">
+              <input type="checkbox" data-action="toggle-step" data-id="${st.id}" ${st.done ? "checked" : ""} aria-label="Mark step complete" />
+              <div class="grow">
+                <div class="title">${esc(st.text)}</div>
+                <div class="why">💡 Why: ${esc(st.reason)}</div>
+              </div>
+            </li>`).join("")}
+        </ul>
+        <p class="muted">Plan created ${esc(plan.createdAt)}. Source: ${esc(plan.source || "Simple rules (not AI)")}.</p>`;
+    }
+
+    // Redraws everything
+    function renderAll() {
+      renderStudentSelect();
+      renderStats();
+      renderAlerts();
+      renderPriority();
+      renderSessions();
+      renderSubjectBars();
+      renderTimeline();
+      renderManageLists();
+      renderPlan();
+    }
+
+    /* =====================================================
+       10. STUDY PLAN (NOW MADE BY THE NODE.JS SERVER)
+       -----------------------------------------------------
+       When you click "Generate study plan", we send the selected
+       student's subjects, exams and tasks to POST /api/study-plan.
+       The server replies with steps ({ text, reason }) and we show
+       them in the Study plan section.
+
+       TODO (later): when Gemini is added, change buildStudyPlan()
+       in server.js. This function can stay the same as long as the
+       server still returns steps with "text" and "reason".
+       ===================================================== */
+
+    // OLD in-page plan maker. It is no longer used by the button
+    // (the server makes the plan now). Kept only as a reference.
+    function buildSamplePlan(s) {
+      const steps = [];
+      const add = (text, reason) => steps.push({ id: uid(), text, reason, done: false });
+
+      const lowest = s.subjects.slice().sort((a, b) => a.score - b.score)[0];
+      const nextExam = upcomingExams(s)[0];
+      const pending = pendingTasks(s);
+
+      if (lowest) {
+        add(
+          `Spend 45 minutes today reviewing the basics of ${lowest.name}`,
+          `${lowest.name} is your lowest score (${lowest.score}%), so extra practice here can raise your average the most.`
+        );
+      }
+
+      if (nextExam) {
+        const n = daysUntil(nextExam.date);
+        const sameAsLowest = lowest && lowest.name.trim().toLowerCase() === nextExam.subject.trim().toLowerCase();
+        add(
+          `Make a revision timetable for the ${nextExam.subject} exam (${formatDate(nextExam.date)})`,
+          `This is your nearest exam, ${daysLabel(n)}.` +
+            (sameAsLowest ? " It is also your weakest subject, so it should be the top priority." : " Planning early avoids last-minute stress.")
+        );
+        if (n <= NEAR_DAYS) {
+          add(
+            `Do one timed practice paper for ${nextExam.subject}`,
+            `With the exam ${daysLabel(n)}, practising under time limits shows which topics still need work.`
+          );
+        }
+      }
+
+      pending.slice(0, 3).forEach((t) => {
+        const n = daysUntil(t.due);
+        add(
+          `Finish task: ${t.title}`,
+          n < 0
+            ? `This task is already ${daysLabel(n)}, so it should be done first.`
+            : `It is due ${daysLabel(n)} (${formatDate(t.due)}), and it is one of your earliest pending deadlines.`
+        );
+      });
+
+      if (s.attendance < s.minAttendance) {
+        add(
+          "Talk to a teacher about catching up on missed classes",
+          `Attendance (${s.attendance}%) is below the required ${s.minAttendance}%, so it is best to act early.`
+        );
+      }
+
+      if (steps.length > 0) {
+        add(
+          "At the end of the week, review progress and update your scores",
+          "Checking progress regularly helps you see what is working and adjust the plan."
+        );
+      }
+      return steps;
+    }
+
+    // Sends the selected student's data to the server and shows the plan it returns
+    async function generatePlan() {
+      const s = currentStudent();
+      const button = $("generatePlanBtn");
+      setError("planError", "");
+
+      // 1. Build the data in the format the server expects
+      const payload = {
+        studentName: s.name,
+        attendance: s.attendance,
+        minAttendance: s.minAttendance,
+        subjects: s.subjects.map((x) => ({ name: x.name, score: x.score })),
+        exams: s.exams.map((x) => ({ subject: x.subject, date: x.date })),
+        tasks: s.tasks.map((x) => ({ title: x.title, due: x.due, done: x.done }))
+      };
+
+      // 2. Stop double-clicks while we wait for the server
+      button.disabled = true;
+      button.textContent = "Getting plan...";
+
+      try {
+        // 3. Send the data to the backend route
+        const response = await fetch("/api/study-plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        // 4. The server said something is wrong (for example, no subjects)
+        if (!response.ok || data.status !== "ok") {
+          const problems = Array.isArray(data.errors) ? data.errors.join(" ") : "The server could not make a plan.";
+          setError("planError", problems);
+          return;
+        }
+
+        // 5. Success: keep the steps in the same shape the dashboard already uses
+        s.plan = {
+          steps: data.steps.map((st) => ({ id: uid(), text: st.text, reason: st.reason, done: false })),
+          createdAt: new Date().toLocaleString("en-IN"),
+          source: data.source
+        };
+        saveData();
+        renderPlan();
+        showMessage("Study plan received from the server!");
+      } catch (err) {
+        // The server is off, or the page was opened by double-clicking the file
+        setError("planError",
+          "Could not get a plan from the server. Make sure `node server.js` is running " +
+          "and that you opened the dashboard at http://localhost:3000.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "✨ Generate study plan";
+      }
+    }
+
+    /* =====================================================
+       11. FORM HANDLERS (WITH VALIDATION)
+       ===================================================== */
+
+    // ---- Student details ----
+    $("studentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("studentName").value.trim();
+      const attendance = readPercent($("attendance").value);
+      const minAttendance = readPercent($("minAttendance").value);
+
+      if (!name) return setError("studentError", "Student name is required.");
+      if (attendance === null) return setError("studentError", "Attendance must be a number from 0 to 100.");
+      if (minAttendance === null) return setError("studentError", "Minimum attendance must be a number from 0 to 100.");
+
+      setError("studentError", "");
+      const s = currentStudent();
+      s.name = name;
+      s.attendance = attendance;
+      s.minAttendance = minAttendance;
+      saveData();
+      renderAll();
+      showMessage("Student details updated.");
+    });
+
+    // ---- Daily study time ----
+    $("studyTimeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = $("studyMinutes").value.trim();
+      const minutes = Number(raw);
+
+      if (raw === "") return setError("studyTimeError", "Please enter how many minutes you can study each day.");
+      if (Number.isNaN(minutes) || !Number.isInteger(minutes) || minutes < MIN_STUDY_MINUTES || minutes > MAX_STUDY_MINUTES) {
+        return setError("studyTimeError", `Enter a whole number of minutes between ${MIN_STUDY_MINUTES} and ${MAX_STUDY_MINUTES}.`);
+      }
+
+      setError("studyTimeError", "");
+      const s = currentStudent();
+      s.studyMinutes = minutes;
+      saveData();
+      renderSessions();
+      showMessage("Study sessions created!");
+    });
+
+    // ---- Subjects ----
+    $("subjectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("subjectName").value.trim();
+      const score = readPercent($("subjectScore").value);
+
+      if (!name) return setError("subjectError", "Subject name is required.");
+      if (score === null) return setError("subjectError", "Score must be a number from 0 to 100.");
+
+      const s = currentStudent();
+      const duplicate = s.subjects.some(
+        (x) => x.name.toLowerCase() === name.toLowerCase() && x.id !== editing.subject
+      );
+      if (duplicate) return setError("subjectError", "That subject already exists.");
+
+      setError("subjectError", "");
+      if (editing.subject) {
+        const sub = s.subjects.find((x) => x.id === editing.subject);
+        // If the subject was renamed, update its exams too so they stay linked
+        s.exams.forEach((ex) => {
+          if (ex.subject.toLowerCase() === sub.name.toLowerCase()) ex.subject = name;
+        });
+        sub.name = name;
+        sub.score = score;
+        showMessage("Subject updated.");
+      } else {
+        s.subjects.push({ id: uid(), name, score });
+        showMessage("Subject added.");
+      }
+      resetSubjectForm();
+      saveData();
+      renderAll();
+    });
+
+    function resetSubjectForm() {
+      editing.subject = null;
+      $("subjectForm").reset();
+      $("subjectSubmit").textContent = "Add subject";
+      $("subjectCancel").hidden = true;
+      setError("subjectError", "");
+    }
+
+    // ---- Tasks ----
+    $("taskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = $("taskTitle").value.trim();
+      const due = $("taskDue").value;
+
+      if (!title) return setError("taskError", "Task name is required.");
+      if (!due) return setError("taskError", "Due date is required.");
+      if (!parseDate(due)) return setError("taskError", "Please enter a valid due date.");
+
+      setError("taskError", "");
+      const s = currentStudent();
+      if (editing.task) {
+        const t = s.tasks.find((x) => x.id === editing.task);
+        t.title = title;
+        t.due = due;
+        showMessage("Task updated.");
+      } else {
+        s.tasks.push({ id: uid(), title, due, done: false });
+        showMessage("Task added.");
+      }
+      resetTaskForm();
+      saveData();
+      renderAll();
+    });
+
+    function resetTaskForm() {
+      editing.task = null;
+      $("taskForm").reset();
+      $("taskSubmit").textContent = "Add task";
+      $("taskCancel").hidden = true;
+      setError("taskError", "");
+    }
+
+    // ---- Exams ----
+    $("examForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subject = $("examSubject").value.trim();
+      const date = $("examDate").value;
+
+      if (!subject) return setError("examError", "Exam subject is required.");
+      if (!date) return setError("examError", "Exam date is required.");
+      if (!parseDate(date)) return setError("examError", "Please enter a valid exam date.");
+
+      setError("examError", "");
+      const s = currentStudent();
+      if (editing.exam) {
+        const ex = s.exams.find((x) => x.id === editing.exam);
+        ex.subject = subject;
+        ex.date = date;
+        showMessage("Exam updated.");
+      } else {
+        s.exams.push({ id: uid(), subject, date });
+        showMessage("Exam added.");
+      }
+      resetExamForm();
+      saveData();
+      renderAll();
+    });
+
+    function resetExamForm() {
+      editing.exam = null;
+      $("examForm").reset();
+      $("examSubmit").textContent = "Add exam";
+      $("examCancel").hidden = true;
+      setError("examError", "");
+    }
+
+    // Clears all three "editing" states (used when switching students)
+    function resetAllForms() {
+      resetSubjectForm();
+      resetTaskForm();
+      resetExamForm();
+    }
+
+    /* =====================================================
+       12. BUTTON CLICKS (edit, delete, cancel)
+       One listener handles every button that has data-action.
+       ===================================================== */
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const s = currentStudent();
+
+      // ----- Quick-pick study time buttons -----
+      if (action === "preset-minutes") {
+        $("studyMinutes").value = btn.dataset.minutes;
+        setError("studyTimeError", "");
+      }
+
+      // ----- Subjects -----
+      if (action === "edit-subject") {
+        const sub = s.subjects.find((x) => x.id === id);
+        editing.subject = id;
+        $("subjectName").value = sub.name;
+        $("subjectScore").value = sub.score;
+        $("subjectSubmit").textContent = "Save subject changes";
+        $("subjectCancel").hidden = false;
+        $("subjectName").focus();
+      }
+      if (action === "delete-subject") {
+        if (confirm("Delete this subject?")) {
+          s.subjects = s.subjects.filter((x) => x.id !== id);
+          if (editing.subject === id) resetSubjectForm();
+          saveData(); renderAll(); showMessage("Subject deleted.");
+        }
+      }
+      if (action === "cancel-subject") resetSubjectForm();
+
+      // ----- Tasks -----
+      if (action === "edit-task") {
+        const t = s.tasks.find((x) => x.id === id);
+        editing.task = id;
+        $("taskTitle").value = t.title;
+        $("taskDue").value = t.due;
+        $("taskSubmit").textContent = "Save task changes";
+        $("taskCancel").hidden = false;
+        $("taskTitle").focus();
+      }
+      if (action === "delete-task") {
+        if (confirm("Delete this task?")) {
+          s.tasks = s.tasks.filter((x) => x.id !== id);
+          if (editing.task === id) resetTaskForm();
+          saveData(); renderAll(); showMessage("Task deleted.");
+        }
+      }
+      if (action === "cancel-task") resetTaskForm();
+
+      // ----- Exams -----
+      if (action === "edit-exam") {
+        const ex = s.exams.find((x) => x.id === id);
+        editing.exam = id;
+        $("examSubject").value = ex.subject;
+        $("examDate").value = ex.date;
+        $("examSubmit").textContent = "Save exam changes";
+        $("examCancel").hidden = false;
+        $("examSubject").focus();
+      }
+      if (action === "delete-exam") {
+        if (confirm("Delete this exam?")) {
+          s.exams = s.exams.filter((x) => x.id !== id);
+          if (editing.exam === id) resetExamForm();
+          saveData(); renderAll(); showMessage("Exam deleted.");
+        }
+      }
+      if (action === "cancel-exam") resetExamForm();
+    });
+
+    // Checkboxes (tasks and study-plan steps) use the "change" event
+    document.addEventListener("change", (e) => {
+      const box = e.target;
+      if (!box.matches || !box.matches('input[type="checkbox"][data-action]')) return;
+      const s = currentStudent();
+
+      if (box.dataset.action === "toggle-task") {
+        const t = s.tasks.find((x) => x.id === box.dataset.id);
+        if (t) t.done = box.checked;
+      }
+      if (box.dataset.action === "toggle-step" && s.plan) {
+        const st = s.plan.steps.find((x) => x.id === box.dataset.id);
+        if (st) st.done = box.checked;
+      }
+      saveData();
+      renderAll();
+    });
+
+    /* =====================================================
+       13. HEADER, SAVE AND RESET BUTTONS
+       ===================================================== */
+
+    // Switch student
+    $("studentSelect").addEventListener("change", (e) => {
+      state.currentId = e.target.value;
+      resetAllForms();
+      saveData();
+      renderStudentForm();
+      renderAll();
+    });
+
+    // Add a new, mostly empty student
+    $("addStudentBtn").addEventListener("click", () => {
+      const s = {
+        id: uid(), name: "New Student", attendance: 0, minAttendance: 75,
+        studyMinutes: null,
+        subjects: [], tasks: [], exams: [], plan: null
+      };
+      state.students.push(s);
+      state.currentId = s.id;
+      resetAllForms();
+      saveData();
+      renderStudentForm();
+      renderAll();
+      $("studentName").focus();
+      showMessage("New student added – fill in their details.");
+    });
+
+    // Delete the current student (always keep at least one)
+    $("deleteStudentBtn").addEventListener("click", () => {
+      if (state.students.length <= 1) {
+        showMessage("You need at least one student.");
+        return;
+      }
+      const s = currentStudent();
+      if (confirm(`Delete ${s.name} and all of their data?`)) {
+        state.students = state.students.filter((x) => x.id !== s.id);
+        state.currentId = state.students[0].id;
+        resetAllForms();
+        saveData();
+        renderStudentForm();
+        renderAll();
+        showMessage("Student deleted.");
+      }
+    });
+
+    $("themeBtn").addEventListener("click", toggleTheme);
+    $("generatePlanBtn").addEventListener("click", generatePlan);
+
+    $("saveBtn").addEventListener("click", () => {
+      if (saveData()) showMessage("Saved in this browser ✔");
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset everything to the sample demo data? Your changes will be lost.")) {
+        state = sampleData();
+        resetAllForms();
+        saveData();
+        renderStudentForm();
+        renderAll();
+        showMessage("Sample demo data restored.");
+      }
+    });
+
+    /* =====================================================
+       14. START THE APP
+       ===================================================== */
+    loadTheme();          // apply saved theme
+    state = loadData();   // load saved data (or sample data)
+    currentStudent();     // make sure a valid student is selected
+    renderStudentForm();
+    renderAll();
+  </script>
+</body>
+</html>
